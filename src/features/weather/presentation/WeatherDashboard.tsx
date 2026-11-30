@@ -11,6 +11,7 @@ import type { City, DailyForecast } from '../domain/weather';
 import type { useWeatherApplication } from '../orchestration/useWeatherApplication';
 import { WeatherProviderError } from '../application/weatherProviderError';
 import { CitySearchDialog } from './CitySearchDialog';
+import { TemperatureChart } from './TemperatureChart';
 import {
   formatCalendarDate,
   formatForecastDay,
@@ -187,9 +188,7 @@ function ForecastContent({ application }: WeatherDashboardProps) {
           ))}
         </ul>
       )}
-      {days.length > 0 && (
-        <div className="chart-placeholder" aria-hidden="true" />
-      )}
+      {days.length > 0 && <TemperatureChart days={days} />}
     </>
   );
 }

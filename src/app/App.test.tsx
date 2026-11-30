@@ -207,6 +207,14 @@ describe('Weather application UI', () => {
     expect(
       screen.getByRole('heading', { name: '7 napos előrejelzés' }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Maximumhőmérséklet' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('group', {
+        name: 'A hét nap napi maximumhőmérséklete Celsius-fokban',
+      }),
+    ).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(7);
     const todayRow = screen.getByRole('listitem', { current: 'date' });
     expect(within(todayRow).getByText('-1 °C')).toBeInTheDocument();
@@ -267,6 +275,53 @@ describe('Weather application UI', () => {
         name: 'Település módosítása: Szeged',
       }),
     ).toBeInTheDocument();
+  });
+
+  it('refreshes the forecast chart source after switching cities', async () => {
+    const user = userEvent.setup();
+    const updatedForecast: WeatherForecast = {
+      ...forecast,
+      days: forecast.days.map((day, index) =>
+        index === 0 ? { ...day, maximumTemperatureC: 12 } : day,
+      ),
+    };
+    const getWeatherForecast = vi.fn(({ latitude }: { latitude: number }) =>
+      Promise.resolve(
+        latitude === szeged.latitude ? updatedForecast : forecast,
+      ),
+    );
+    const ports = createPorts(budapest);
+    ports.forecast.getWeatherForecast = getWeatherForecast;
+
+    render(<App ports={ports} />);
+    expect(
+      await screen.findByRole('heading', { name: 'Maximumhőmérséklet' }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Település módosítása: Budapest' }),
+    );
+    await user.type(
+      screen.getByRole('combobox', { name: 'Település neve' }),
+      'Szeged',
+    );
+    await waitForSearchDebounce();
+    await user.click(
+      await screen.findByRole('option', {
+        name: /Szeged.*Csongrád-Csanád/,
+      }),
+    );
+
+    const switchedCityTrigger = await screen.findByRole('button', {
+      name: 'Település módosítása: Szeged',
+    });
+    expect(switchedCityTrigger).toBeInTheDocument();
+    const updatedToday = screen.getByRole('listitem', { current: 'date' });
+    expect(await within(updatedToday).findByText('12 °C')).toBeInTheDocument();
+    expect(getWeatherForecast).toHaveBeenLastCalledWith(
+      { latitude: szeged.latitude, longitude: szeged.longitude },
+      expect.any(AbortSignal),
+    );
   });
 
   it('does not allow selecting results from an outdated search term', async () => {
