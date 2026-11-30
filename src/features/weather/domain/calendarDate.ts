@@ -1,4 +1,4 @@
-import { WeatherDataError } from './weatherError';
+import { InvalidCalendarDateError } from './domainErrors';
 import type { CalendarDate } from './weather';
 
 const CALENDAR_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -6,10 +6,7 @@ const CALENDAR_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 export function parseCalendarDate(value: string): CalendarDate {
   const match = CALENDAR_DATE_PATTERN.exec(value);
   if (!match) {
-    throw new WeatherDataError(
-      'invalid-response',
-      'Forecast contains an invalid calendar date.',
-    );
+    throw new InvalidCalendarDateError();
   }
 
   const year = Number(match[1]);
@@ -24,10 +21,7 @@ export function parseCalendarDate(value: string): CalendarDate {
     parsed.getUTCMonth() !== month - 1 ||
     parsed.getUTCDate() !== day
   ) {
-    throw new WeatherDataError(
-      'invalid-response',
-      'Forecast contains an invalid calendar date.',
-    );
+    throw new InvalidCalendarDateError();
   }
 
   return value;

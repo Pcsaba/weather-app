@@ -5,7 +5,7 @@ import {
   isValidTimeZone,
   parseCalendarDate,
 } from './calendarDate';
-import { WeatherDataError } from './weatherError';
+import { InvalidCalendarDateError } from './domainErrors';
 
 describe('calendar dates', () => {
   it('accepts leap days and formats weekdays as calendar dates in UTC', () => {
@@ -16,7 +16,7 @@ describe('calendar dates', () => {
   it.each(['2023-02-29', '2024-13-01', '2024-2-01', '2024-01-01T00:00'])(
     'rejects malformed calendar date %s',
     (value) => {
-      expect(() => parseCalendarDate(value)).toThrow(WeatherDataError);
+      expect(() => parseCalendarDate(value)).toThrow(InvalidCalendarDateError);
     },
   );
 

@@ -3,13 +3,10 @@
 import { delay, http, HttpResponse } from 'msw';
 import { AxiosError } from 'axios';
 import { afterEach, describe, expect, it } from 'vitest';
-import { WeatherDataError } from '../domain/weatherError';
-import { server } from '../../../test/server';
-import {
-  getWeatherForecast,
-  normalizeOpenMeteoRequestError,
-  searchCities,
-} from './openMeteoApi';
+import { WeatherProviderError } from '../../application/weatherProviderError';
+import { server } from '../../../../test/server';
+import { normalizeOpenMeteoRequestError } from './openMeteoApiClient';
+import { openMeteoProvider } from './openMeteoProvider';
 
 const forecastPayload = {
   timezone: 'Europe/Budapest',
@@ -74,16 +71,18 @@ describe('Open-Meteo HTTP adapters', () => {
       ),
     );
 
-    await expect(searchCities('  Szeged  ')).resolves.toEqual([
-      {
-        id: 719739,
-        name: 'Szeged',
-        latitude: 46.253,
-        longitude: 20.141,
-        country: 'Magyarország',
-        admin1: 'Csongrád-Csanád',
-      },
-    ]);
+    await expect(openMeteoProvider.searchCities('  Szeged  ')).resolves.toEqual(
+      [
+        {
+          id: 719739,
+          name: 'Szeged',
+          latitude: 46.253,
+          longitude: 20.141,
+          country: 'Magyarország',
+          admin1: 'Csongrád-Csanád',
+        },
+      ],
+    );
   });
 
   it('returns an empty list when there are no geocoding matches', async () => {
@@ -93,7 +92,9 @@ describe('Open-Meteo HTTP adapters', () => {
       ),
     );
 
-    await expect(searchCities('Nowhere')).resolves.toEqual([]);
+    await expect(openMeteoProvider.searchCities('Nowhere')).resolves.toEqual(
+      [],
+    );
   });
 
   it('sends the configured forecast parameters and maps the response', async () => {
@@ -116,7 +117,7 @@ describe('Open-Meteo HTTP adapters', () => {
       }),
     );
 
-    const result = await getWeatherForecast({
+    const result = await openMeteoProvider.getWeatherForecast({
       latitude: 47.5,
       longitude: 19.04,
     });
@@ -133,11 +134,11 @@ describe('Open-Meteo HTTP adapters', () => {
   });
 
   it('rejects too-short searches and invalid coordinates without a request', async () => {
-    await expect(searchCities(' a ')).rejects.toMatchObject({
+    await expect(openMeteoProvider.searchCities(' a ')).rejects.toMatchObject({
       kind: 'invalid-input',
     });
     await expect(
-      getWeatherForecast({ latitude: 91, longitude: 0 }),
+      openMeteoProvider.getWeatherForecast({ latitude: 91, longitude: 0 }),
     ).rejects.toMatchObject({
       kind: 'invalid-input',
     });
@@ -152,7 +153,9 @@ describe('Open-Meteo HTTP adapters', () => {
         ),
       ),
     );
-    await expect(searchCities('Debrecen')).rejects.toMatchObject({
+    await expect(
+      openMeteoProvider.searchCities('Debrecen'),
+    ).rejects.toMatchObject({
       kind: 'http',
       statusCode: 503,
     });
@@ -162,10 +165,12 @@ describe('Open-Meteo HTTP adapters', () => {
         HttpResponse.error(),
       ),
     );
-    await expect(searchCities('Debrecen')).rejects.toBeInstanceOf(
-      WeatherDataError,
-    );
-    await expect(searchCities('Debrecen')).rejects.toMatchObject({
+    await expect(
+      openMeteoProvider.searchCities('Debrecen'),
+    ).rejects.toBeInstanceOf(WeatherProviderError);
+    await expect(
+      openMeteoProvider.searchCities('Debrecen'),
+    ).rejects.toMatchObject({
       kind: 'network',
     });
 
@@ -174,14 +179,14 @@ describe('Open-Meteo HTTP adapters', () => {
         HttpResponse.json({ results: [{ id: 'not-a-number' }] }),
       ),
     );
-    await expect(searchCities('Debrecen')).rejects.toMatchObject({
-      kind: 'invalid-response',
-    });
+    await expect(
+      openMeteoProvider.searchCities('Debrecen'),
+    ).rejects.toMatchObject({ kind: 'invalid-response' });
 
     const controller = new AbortController();
     controller.abort();
     await expect(
-      searchCities('Debrecen', controller.signal),
+      openMeteoProvider.searchCities('Debrecen', controller.signal),
     ).rejects.toMatchObject({
       kind: 'aborted',
     });
@@ -196,7 +201,7 @@ describe('Open-Meteo HTTP adapters', () => {
     );
 
     const controller = new AbortController();
-    const request = searchCities('Pécs', controller.signal);
+    const request = openMeteoProvider.searchCities('Pécs', controller.signal);
     controller.abort();
 
     await expect(request).rejects.toMatchObject({ kind: 'aborted' });
@@ -208,5 +213,17 @@ describe('Open-Meteo HTTP adapters', () => {
     expect(normalizeOpenMeteoRequestError(error)).toMatchObject({
       kind: 'timeout',
     });
+  });
+
+  it('exposes operations through the application provider contracts', async () => {
+    server.use(
+      http.get('https://geocoding-api.open-meteo.com/v1/search', () =>
+        HttpResponse.json({ results: [] }),
+      ),
+    );
+
+    await expect(openMeteoProvider.searchCities('Miskolc')).resolves.toEqual(
+      [],
+    );
   });
 });

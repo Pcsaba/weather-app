@@ -50,4 +50,95 @@ export default defineConfig(
       },
     },
   },
+  {
+    files: ['src/features/weather/domain/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '**/application/**',
+                '**/infrastructure/**',
+                '**/app/**',
+                'axios',
+                'zod',
+                'react',
+                '@tanstack/**',
+                '@mui/**',
+              ],
+              message:
+                'Domain code must remain independent of application, infrastructure, and UI modules.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/features/weather/application/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '**/infrastructure/**',
+                '**/app/**',
+                'axios',
+                'zod',
+                'react',
+                '@tanstack/**',
+                '@mui/**',
+              ],
+              message:
+                'Application contracts must not depend on infrastructure or UI modules.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/features/weather/infrastructure/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/app/**', 'react', '@tanstack/**', '@mui/**'],
+              message:
+                'Infrastructure adapters must not depend on the application composition root or UI.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/app/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/features/weather/infrastructure/**'],
+              message:
+                'Only the composition root may import concrete weather infrastructure adapters.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/app/compositionRoot.ts'],
+    rules: {
+      'no-restricted-imports': 'off',
+    },
+  },
 );

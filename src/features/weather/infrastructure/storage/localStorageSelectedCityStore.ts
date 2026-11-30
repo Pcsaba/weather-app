@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { isValidTimeZone } from '../domain/calendarDate';
-import type { City } from '../domain/weather';
+import { isValidTimeZone } from '../../domain/calendarDate';
+import type { City } from '../../domain/weather';
+import type { SelectedCityStore } from '../../application/ports/selectedCityStore';
 
 export const SELECTED_CITY_STORAGE_KEY = 'weather-app:selected-city:v1';
 
@@ -63,3 +64,8 @@ export function saveSelectedCity(city: City): boolean {
     return false;
   }
 }
+
+export const localStorageSelectedCityStore = {
+  readSelectedCity,
+  saveSelectedCity,
+} satisfies SelectedCityStore;

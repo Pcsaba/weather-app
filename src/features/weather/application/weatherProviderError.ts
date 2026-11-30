@@ -1,4 +1,4 @@
-export type WeatherErrorKind =
+export type WeatherProviderErrorKind =
   | 'invalid-input'
   | 'invalid-response'
   | 'http'
@@ -6,17 +6,17 @@ export type WeatherErrorKind =
   | 'timeout'
   | 'aborted';
 
-export class WeatherDataError extends Error {
+export class WeatherProviderError extends Error {
   readonly statusCode: number | null;
-  readonly kind: WeatherErrorKind;
+  readonly kind: WeatherProviderErrorKind;
 
   constructor(
-    kind: WeatherErrorKind,
+    kind: WeatherProviderErrorKind,
     message: string,
     options: { statusCode?: number; cause?: unknown } = {},
   ) {
     super(message, { cause: options.cause });
-    this.name = 'WeatherDataError';
+    this.name = 'WeatherProviderError';
     this.kind = kind;
     this.statusCode = options.statusCode ?? null;
   }

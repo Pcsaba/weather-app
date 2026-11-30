@@ -37,13 +37,22 @@ are run with `npm run test:e2e` once the Playwright flow is added.
 ## Architecture
 
 - `src/app/` contains the application entry point and the minimal MUI and
-  TanStack Query providers.
+  TanStack Query providers. `compositionRoot.ts` is the single place that
+  binds application ports to concrete adapters.
 - `src/test/` contains the shared Vitest and MSW setup.
 - `src/features/weather/domain/` contains provider-independent city and weather
   models, WMO condition normalization, domain errors, and calendar-date helpers.
-- `src/features/weather/data/` validates Open-Meteo responses with Zod, maps
-  them into domain models, makes Axios requests, and persists only the selected
-  city in versioned local storage.
+- `src/features/weather/application/` defines provider and selected-city storage
+  ports using application-owned domain types.
+- `src/features/weather/infrastructure/openMeteo/` contains the Axios API
+  client, Open-Meteo adapter, Zod response schemas, and DTO mapping.
+- `src/features/weather/infrastructure/storage/` implements selected-city
+  persistence with versioned local storage.
+
+Application and infrastructure depend on domain types. Infrastructure
+implements the provider contracts defined by application, while the app
+composition root wires the concrete adapters. Query hooks and cache
+orchestration are added in a later phase.
 
 The Open-Meteo adapters call the Geocoding API and Forecast API directly from
 the browser. The free API is limited to non-commercial use and request quotas;

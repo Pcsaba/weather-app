@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WeatherDataError } from '../domain/weatherError';
+import { WeatherProviderError } from '../../application/weatherProviderError';
 import { mapForecastResponse, mapGeocodingResponse } from './openMeteoMapping';
 import {
   forecastResponseSchema,
@@ -125,7 +125,7 @@ describe('Open-Meteo mapping', () => {
         ...dto,
         daily: { ...dto.daily, time: dto.daily.time.slice(1) },
       }),
-    ).toThrow(WeatherDataError);
+    ).toThrow(WeatherProviderError);
     expect(() =>
       mapForecastResponse({
         ...dto,
@@ -134,7 +134,7 @@ describe('Open-Meteo mapping', () => {
           time: ['2026-11-30', '2026-12-02', ...dto.daily.time.slice(2)],
         },
       }),
-    ).toThrow(WeatherDataError);
+    ).toThrow(WeatherProviderError);
     expect(() =>
       mapForecastResponse({
         ...dto,
@@ -143,7 +143,7 @@ describe('Open-Meteo mapping', () => {
           time: ['2023-02-29', ...dto.daily.time.slice(1)],
         },
       }),
-    ).toThrow(WeatherDataError);
+    ).toThrow(WeatherProviderError);
     expect(() =>
       mapForecastResponse({
         ...dto,
@@ -152,7 +152,7 @@ describe('Open-Meteo mapping', () => {
           temperature_2m_min: [2, ...dto.daily.temperature_2m_min.slice(1)],
         },
       }),
-    ).toThrow(WeatherDataError);
+    ).toThrow(WeatherProviderError);
     expect(() =>
       mapForecastResponse({
         ...dto,
@@ -164,12 +164,12 @@ describe('Open-Meteo mapping', () => {
           ],
         },
       }),
-    ).toThrow(WeatherDataError);
+    ).toThrow(WeatherProviderError);
     expect(() =>
       mapForecastResponse({
         ...dto,
         current_units: { temperature_2m: '°F' },
       }),
-    ).toThrow(WeatherDataError);
+    ).toThrow(WeatherProviderError);
   });
 });

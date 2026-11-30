@@ -2,14 +2,35 @@ import {
   getNextCalendarDate,
   isValidTimeZone,
   parseCalendarDate,
-} from '../domain/calendarDate';
-import { WeatherDataError } from '../domain/weatherError';
-import { normalizeWeatherCode } from '../domain/weatherCondition';
-import type { City, DailyForecast, WeatherForecast } from '../domain/weather';
+} from '../../domain/calendarDate';
+import { WeatherProviderError } from '../../application/weatherProviderError';
+import { InvalidCalendarDateError } from '../../domain/domainErrors';
+import { normalizeWeatherCode } from '../../domain/weatherCondition';
+import type {
+  City,
+  DailyForecast,
+  WeatherForecast,
+} from '../../domain/weather';
 import type {
   ForecastResponseDto,
   GeocodingResponseDto,
 } from './openMeteoSchemas';
+
+function parseProviderDate(value: string) {
+  try {
+    return parseCalendarDate(value);
+  } catch (error) {
+    if (error instanceof InvalidCalendarDateError) {
+      throw new WeatherProviderError(
+        'invalid-response',
+        'Forecast contains an invalid calendar date.',
+        { cause: error },
+      );
+    }
+
+    throw error;
+  }
+}
 
 function optionalText(value: string | null | undefined): string | null {
   return value?.trim() ? value.trim() : null;
@@ -19,7 +40,7 @@ export function mapGeocodingResponse(dto: GeocodingResponseDto): City[] {
   return (dto.results ?? []).map((result) => {
     const timezone = optionalText(result.timezone);
     if (timezone !== null && !isValidTimeZone(timezone)) {
-      throw new WeatherDataError(
+      throw new WeatherProviderError(
         'invalid-response',
         'Geocoding returned an invalid time zone.',
       );
@@ -48,13 +69,13 @@ function assertSevenDays(dto: ForecastResponseDto): void {
   ];
 
   if (lengths.some((length) => length !== 7)) {
-    throw new WeatherDataError(
+    throw new WeatherProviderError(
       'invalid-response',
       'Forecast must contain seven aligned calendar days.',
     );
   }
 
-  const parsedDates = dto.daily.time.map(parseCalendarDate);
+  const parsedDates = dto.daily.time.map(parseProviderDate);
   for (let index = 1; index < parsedDates.length; index += 1) {
     const previousDate = parsedDates[index - 1];
     const currentDate = parsedDates[index];
@@ -63,7 +84,7 @@ function assertSevenDays(dto: ForecastResponseDto): void {
       currentDate === undefined ||
       currentDate !== getNextCalendarDate(previousDate)
     ) {
-      throw new WeatherDataError(
+      throw new WeatherProviderError(
         'invalid-response',
         'Forecast dates must be consecutive calendar days.',
       );
@@ -71,7 +92,7 @@ function assertSevenDays(dto: ForecastResponseDto): void {
   }
 
   if (dto.current_units.temperature_2m !== '°C') {
-    throw new WeatherDataError(
+    throw new WeatherProviderError(
       'invalid-response',
       'Current temperature unit is not Celsius.',
     );
@@ -82,14 +103,14 @@ function assertSevenDays(dto: ForecastResponseDto): void {
     dto.daily_units.temperature_2m_max !== '°C' ||
     dto.daily_units.precipitation_probability_max !== '%'
   ) {
-    throw new WeatherDataError(
+    throw new WeatherProviderError(
       'invalid-response',
       'Forecast units do not match the requested units.',
     );
   }
 
   if (!isValidTimeZone(dto.timezone)) {
-    throw new WeatherDataError(
+    throw new WeatherProviderError(
       'invalid-response',
       'Forecast contains an invalid time zone.',
     );
@@ -100,7 +121,7 @@ export function mapForecastResponse(dto: ForecastResponseDto): WeatherForecast {
   assertSevenDays(dto);
 
   const days: DailyForecast[] = dto.daily.time.map((rawDate, index) => {
-    const date = parseCalendarDate(rawDate);
+    const date = parseProviderDate(rawDate);
     const code = dto.daily.weather_code[index];
     const minimumTemperatureC = dto.daily.temperature_2m_min[index];
     const maximumTemperatureC = dto.daily.temperature_2m_max[index];
@@ -113,7 +134,7 @@ export function mapForecastResponse(dto: ForecastResponseDto): WeatherForecast {
       maximumTemperatureC === undefined ||
       precipitationProbabilityPercent === undefined
     ) {
-      throw new WeatherDataError(
+      throw new WeatherProviderError(
         'invalid-response',
         'Forecast arrays are not aligned.',
       );
@@ -124,7 +145,7 @@ export function mapForecastResponse(dto: ForecastResponseDto): WeatherForecast {
       maximumTemperatureC !== null &&
       minimumTemperatureC > maximumTemperatureC
     ) {
-      throw new WeatherDataError(
+      throw new WeatherProviderError(
         'invalid-response',
         'Forecast minimum exceeds its maximum.',
       );
@@ -135,7 +156,7 @@ export function mapForecastResponse(dto: ForecastResponseDto): WeatherForecast {
       (precipitationProbabilityPercent < 0 ||
         precipitationProbabilityPercent > 100)
     ) {
-      throw new WeatherDataError(
+      throw new WeatherProviderError(
         'invalid-response',
         'Precipitation probability is outside 0–100%.',
       );
