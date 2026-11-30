@@ -1,0 +1,250 @@
+.weather-page {
+  min-height: 100vh;
+}
+
+.weather-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 0;
+  padding-bottom: 24px;
+}
+
+.weather-layout {
+  display: grid;
+  grid-template-columns: minmax(250px, 0.7fr) minmax(0, 1.3fr);
+  align-items: start;
+  gap: clamp(32px, 5vw, 72px);
+  width: 100%;
+  padding: 20px;
+}
+
+.current-condition {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 1.1rem;
+}
+
+.current-weather-icon {
+  flex: none;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.current-weather,
+.forecast-section {
+  min-width: 0;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.05);
+  backdrop-filter: blur(29px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 11px;
+}
+
+.current-placeholder {
+  margin-top: 22px;
+  color: rgb(255 255 255 / 75%);
+}
+
+.forecast-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 42px;
+  margin-bottom: 12px;
+}
+
+.forecast-heading .MuiAlert-root {
+  max-width: 330px;
+}
+
+.forecast-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.forecast-row {
+  display: grid;
+  grid-template-columns:
+    minmax(90px, 0.9fr) minmax(160px, 1.5fr) minmax(62px, 0.65fr)
+    minmax(120px, 1fr);
+  align-items: center;
+  gap: clamp(8px, 1vw, 14px);
+  min-height: 46px;
+  border-bottom: 1px solid rgb(255 255 255 / 23%);
+}
+
+.forecast-day {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.forecast-date {
+  opacity: 0.82;
+}
+
+.forecast-condition {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.forecast-condition-icon {
+  flex: none;
+  width: 32px;
+  text-align: center;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.forecast-condition-label {
+  overflow: hidden;
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+  border: 0;
+}
+
+.forecast-rain,
+.forecast-temperatures {
+  white-space: nowrap;
+}
+
+.forecast-rain {
+  text-align: center;
+}
+
+.forecast-temperatures {
+  text-align: right;
+}
+
+.forecast-loading {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+
+.forecast-loading .loading-chart {
+  min-height: 180px;
+  margin-top: 44px;
+  border: 1px solid rgb(255 255 255 / 82%);
+  border-radius: 18px;
+}
+
+.chart-placeholder {
+  min-height: 180px;
+  margin-top: 48px;
+  border: 1px solid rgb(255 255 255 / 82%);
+  border-radius: 18px;
+}
+
+.empty-state {
+  display: grid;
+  justify-items: start;
+  gap: 20px;
+  min-height: 280px;
+  align-content: center;
+}
+
+.app-footer {
+  margin-top: auto;
+  padding-top: 56px;
+  text-align: center;
+  opacity: 0.88;
+}
+
+.weather-page .MuiSkeleton-root {
+  background-color: rgb(255 255 255 / 23%);
+}
+
+@media (max-width: 960px) {
+  .weather-shell {
+    justify-content: flex-start;
+    padding-top: 0;
+    padding-bottom: 22px;
+  }
+
+  .weather-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .forecast-heading {
+    flex-direction: column;
+  }
+
+  .forecast-row {
+    grid-template-columns:
+      minmax(70px, 1fr) minmax(34px, 0.45fr) minmax(56px, 0.65fr)
+      minmax(106px, 1.2fr);
+    gap: 5px;
+    min-height: 50px;
+  }
+
+  .visually-hidden-mobile {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+
+  .forecast-condition {
+    justify-content: center;
+  }
+
+  .forecast-condition-icon {
+    width: 28px;
+    font-size: 1.25rem;
+  }
+
+  .forecast-temperatures,
+  .forecast-rain {
+    font-size: 0.78rem;
+  }
+
+  .forecast-loading .loading-chart {
+    min-height: 150px;
+    margin-top: 26px;
+  }
+
+  .chart-placeholder {
+    min-height: 150px;
+    margin-top: 30px;
+  }
+
+  .app-footer {
+    padding-top: 42px;
+  }
+}
+
+@media (max-width: 360px) {
+  .forecast-row {
+    grid-template-columns: minmax(60px, 1fr) 28px minmax(47px, 0.6fr) minmax(
+        96px,
+        1fr
+      );
+  }
+}
