@@ -38,12 +38,21 @@ function getErrorMessage(error: Error | null): string {
   return 'Az időjárási adatok most nem érhetők el. Próbáld újra később.';
 }
 
-function ForecastDayRow({ day }: { day: DailyForecast }) {
+function ForecastDayRow({
+  day,
+  isToday,
+}: {
+  day: DailyForecast;
+  isToday: boolean;
+}) {
   const label = formatForecastDay(day.date);
   const condition = getConditionLabel(day.condition);
 
   return (
-    <li className="forecast-row">
+    <li
+      className={isToday ? 'forecast-row forecast-row-today' : 'forecast-row'}
+      aria-current={isToday ? 'date' : undefined}
+    >
       <div className="forecast-day">
         <Typography component="span" variant="body1" sx={{ fontWeight: 600 }}>
           {label}
@@ -77,8 +86,13 @@ function ForecastDayRow({ day }: { day: DailyForecast }) {
         <span className="visually-hidden">
           Minimum és maximum hőmérséklet:{' '}
         </span>
-        {formatTemperature(day.minimumTemperatureC)} /{' '}
-        {formatTemperature(day.maximumTemperatureC)}
+        <span className="forecast-minimum">
+          {formatTemperature(day.minimumTemperatureC)}
+        </span>
+        <span aria-hidden="true">/</span>
+        <span className="forecast-maximum">
+          {formatTemperature(day.maximumTemperatureC)}
+        </span>
       </Typography>
     </li>
   );
@@ -87,6 +101,7 @@ function ForecastDayRow({ day }: { day: DailyForecast }) {
 function ForecastContent({ application }: WeatherDashboardProps) {
   const { selectedCity, forecast } = application;
   const days = forecast.data?.days.slice(0, 7) ?? [];
+  const today = forecast.data?.current.localTime.slice(0, 10);
 
   if (!selectedCity) {
     return (
@@ -164,7 +179,11 @@ function ForecastContent({ application }: WeatherDashboardProps) {
       ) : (
         <ul className="forecast-list" aria-labelledby="forecast-title">
           {days.map((day) => (
-            <ForecastDayRow key={day.date} day={day} />
+            <ForecastDayRow
+              key={day.date}
+              day={day}
+              isToday={day.date === today}
+            />
           ))}
         </ul>
       )}
@@ -194,9 +213,14 @@ function CurrentWeather({ application }: WeatherDashboardProps) {
 
   return (
     <section className="current-weather" aria-labelledby="current-title">
+      <Typography id="current-title" variant="overline">
+        Város neve
+      </Typography>
       <Button
+        className="city-select-trigger"
         onClick={application.openCityDialog}
         aria-haspopup="dialog"
+        aria-expanded={application.isCityDialogOpen}
         aria-label={`Település módosítása: ${selectedCity.name}`}
         sx={{
           display: 'flex',
@@ -210,10 +234,17 @@ function CurrentWeather({ application }: WeatherDashboardProps) {
           lineHeight: 1.3,
           textAlign: 'left',
           textTransform: 'none',
-          '&:hover': { backgroundColor: 'rgba(255, 255, 255, 0.12)' },
         }}
       >
         {selectedCity.name}
+        <svg
+          className="city-select-chevron"
+          aria-hidden="true"
+          focusable="false"
+          viewBox="0 0 24 24"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
       </Button>
       {location && <Typography variant="body2">{location}</Typography>}
       {current ? (

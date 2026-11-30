@@ -17,7 +17,7 @@
   align-items: start;
   gap: clamp(32px, 5vw, 72px);
   width: 100%;
-  padding: 20px;
+  padding: clamp(36px, 5vh, 56px) 20px 20px;
 }
 
 .current-condition {
@@ -31,6 +31,7 @@
 .current-weather-icon {
   flex: none;
   font-size: 1.75rem;
+  filter: grayscale(1) brightness(0) invert(1);
   line-height: 1;
 }
 
@@ -39,9 +40,35 @@
   min-width: 0;
   padding: 20px;
   background: rgba(0, 0, 0, 0.05);
-  backdrop-filter: blur(29px);
+  backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 11px;
+  box-shadow: 0 6px 18px rgb(24 64 92 / 10%);
+}
+
+.city-select-trigger {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.city-select-trigger:hover {
+  background-color: rgb(255 255 255 / 12%);
+}
+
+.city-select-trigger:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.city-select-chevron {
+  flex: none;
+  width: 0.8em;
+  height: 0.8em;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
 }
 
 .current-placeholder {
@@ -64,7 +91,7 @@
 
 .forecast-list {
   display: grid;
-  gap: 2px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -77,18 +104,20 @@
     minmax(120px, 1fr);
   align-items: center;
   gap: clamp(8px, 1vw, 14px);
-  min-height: 46px;
+  min-height: 50px;
   border-bottom: 1px solid rgb(255 255 255 / 23%);
+  padding: 0 5px;
+}
+
+.forecast-row-today {
+  background-color: rgb(0 0 0 / 7%);
+  border-radius: 6px;
 }
 
 .forecast-day {
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-
-.forecast-date {
-  opacity: 0.82;
 }
 
 .forecast-condition {
@@ -102,15 +131,72 @@
   flex: none;
   width: 32px;
   text-align: center;
+  filter: grayscale(1) brightness(0) invert(1);
   font-size: 1.4rem;
   line-height: 1;
 }
 
 .forecast-condition-label {
-  overflow: hidden;
   font-size: 0.75rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.MuiAutocomplete-listbox.city-search-options .MuiAutocomplete-option {
+  box-sizing: border-box;
+  min-height: 68px;
+  padding: 8px 16px;
+}
+
+.MuiAutocomplete-listbox.city-search-options .MuiListItemText-root {
+  min-width: 0;
+  margin-block: 0;
+}
+
+.MuiAutocomplete-listbox.city-search-options
+  .MuiAutocomplete-option.Mui-focused {
+  background-color: rgb(55 127 174 / 13%);
+  outline: none;
+}
+
+.MuiAutocomplete-listbox.city-search-options
+  .MuiAutocomplete-option.Mui-focusVisible {
+  box-shadow: inset 0 0 0 1px rgb(55 127 174 / 55%);
+}
+
+.city-search-options-paper {
+  border: 1px solid rgb(55 127 174 / 20%);
+  box-shadow: 0 8px 24px rgb(25 55 78 / 18%);
+}
+
+.city-search-options-popper {
+  max-width: calc(100vw - 24px);
+}
+
+.city-search-progress {
+  display: grid;
+  min-height: 48px;
+  place-items: center;
+}
+
+@media (max-height: 520px) {
+  .city-search-progress {
+    min-height: 40px;
+  }
+}
+
+@media (max-height: 320px) {
+  .city-search-help {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+    border: 0;
+  }
 }
 
 .visually-hidden {
@@ -135,7 +221,14 @@
 }
 
 .forecast-temperatures {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
   text-align: right;
+}
+
+.forecast-maximum {
+  font-weight: 600;
 }
 
 .forecast-loading {
@@ -170,7 +263,6 @@
   margin-top: auto;
   padding-top: 56px;
   text-align: center;
-  opacity: 0.88;
 }
 
 .weather-page .MuiSkeleton-root {
@@ -187,6 +279,7 @@
   .weather-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 28px;
+    padding-top: 20px;
   }
 
   .forecast-heading {
@@ -195,10 +288,10 @@
 
   .forecast-row {
     grid-template-columns:
-      minmax(70px, 1fr) minmax(34px, 0.45fr) minmax(56px, 0.65fr)
-      minmax(106px, 1.2fr);
-    gap: 5px;
-    min-height: 50px;
+      minmax(64px, 1fr) minmax(32px, 0.45fr) minmax(50px, 0.65fr)
+      minmax(96px, 1.2fr);
+    gap: 4px;
+    min-height: 54px;
   }
 
   .visually-hidden-mobile {
@@ -213,6 +306,7 @@
 
   .forecast-condition {
     justify-content: center;
+    gap: 0;
   }
 
   .forecast-condition-icon {
@@ -241,10 +335,21 @@
 }
 
 @media (max-width: 360px) {
+  .weather-layout {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .current-weather,
+  .forecast-section {
+    padding: 16px;
+  }
+
   .forecast-row {
-    grid-template-columns: minmax(60px, 1fr) 28px minmax(47px, 0.6fr) minmax(
-        96px,
-        1fr
+    grid-template-columns: minmax(54px, 0.9fr) 28px minmax(42px, 0.65fr) minmax(
+        88px,
+        1.1fr
       );
+    gap: 4px;
   }
 }

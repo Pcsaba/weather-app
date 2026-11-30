@@ -1,4 +1,10 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WeatherProviderError } from '../features/weather/application/weatherProviderError';
@@ -129,29 +135,65 @@ describe('Weather application UI', () => {
     render(<App ports={ports} />);
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+    const searchInput = screen.getByRole('combobox', {
+      name: 'Település neve',
+    });
+    expect(searchInput).toHaveFocus();
     expect(getWeatherForecast).not.toHaveBeenCalled();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-    await user.type(
-      screen.getByRole('textbox', { name: 'Település neve' }),
-      'Szeged',
-    );
+    await user.type(searchInput, 'Szeged');
     await waitForSearchDebounce();
 
-    const results = await screen.findAllByRole('button', { name: /Szeged/ });
+    const results = await screen.findAllByRole('option', { name: /Szeged/ });
     expect(results).toHaveLength(2);
-    expect(
-      screen.getByRole('button', { name: /Szeged.*Csongrád-Csanád/ }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /Szeged.*Baranya/ }),
-    ).toBeInTheDocument();
-    expect(getWeatherForecast).not.toHaveBeenCalled();
-
-    await user.keyboard('{Tab}');
-    const firstResult = screen.getByRole('button', {
+    const dialog = screen.getByRole('dialog');
+    const resultList = screen.getByRole('listbox');
+    expect(dialog).toHaveClass('city-search-dialog-paper');
+    expect(dialog).not.toContainElement(resultList);
+    expect(resultList).toHaveClass('city-search-options');
+    expect(resultList).toHaveAttribute(
+      'aria-label',
+      'Települések keresési találatai',
+    );
+    const dialogContent = dialog.querySelector('.city-search-dialog-content');
+    if (!dialogContent)
+      throw new Error('Search dialog content was not rendered');
+    expect(window.getComputedStyle(dialog).overflow).toBe('hidden');
+    expect(window.getComputedStyle(dialogContent).overflow).toBe('hidden');
+    expect(window.getComputedStyle(resultList).overflowY).toBe('auto');
+    expect(window.getComputedStyle(resultList).scrollbarGutter).toBe('stable');
+    const firstResult = screen.getByRole('option', {
       name: /Szeged.*Csongrád-Csanád/,
     });
-    expect(firstResult).toHaveFocus();
+    const secondResult = screen.getByRole('option', {
+      name: /Szeged.*Baranya/,
+    });
+    expect(firstResult).toBeInTheDocument();
+    expect(secondResult).toBeInTheDocument();
+    expect(getWeatherForecast).not.toHaveBeenCalled();
+
+    await user.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Bezárás' })).toHaveFocus();
+    await user.tab();
+    expect(searchInput).toHaveFocus();
+
+    await user.keyboard('{ArrowDown}');
+    expect(searchInput).toHaveAttribute(
+      'aria-activedescendant',
+      firstResult.getAttribute('id'),
+    );
+    expect(firstResult).toHaveClass('Mui-focused');
+    await user.keyboard('{ArrowDown}');
+    expect(searchInput).toHaveAttribute(
+      'aria-activedescendant',
+      secondResult.getAttribute('id'),
+    );
+    expect(secondResult).toHaveClass('Mui-focused');
+    await user.keyboard('{ArrowUp}');
+    expect(searchInput).toHaveAttribute(
+      'aria-activedescendant',
+      firstResult.getAttribute('id'),
+    );
     await user.keyboard('{Enter}');
 
     expect(
@@ -159,13 +201,17 @@ describe('Weather application UI', () => {
         name: 'Település módosítása: Szeged',
       }),
     ).toBeInTheDocument();
-    expect(await screen.findByText('0 °C')).toBeInTheDocument();
+    const currentWeather = screen.getByRole('region', { name: 'Város neve' });
+    expect(await within(currentWeather).findByText('0 °C')).toBeInTheDocument();
     expect(screen.getAllByText('Tiszta idő')).toHaveLength(2);
     expect(
       screen.getByRole('heading', { name: '7 napos előrejelzés' }),
     ).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(7);
-    expect(screen.getByText('-1 °C / 3 °C')).toBeInTheDocument();
+    const todayRow = screen.getByRole('listitem', { current: 'date' });
+    expect(within(todayRow).getByText('-1 °C')).toBeInTheDocument();
+    expect(within(todayRow).getByText('3 °C')).toBeInTheDocument();
+    expect(todayRow).toHaveTextContent('Hétfő');
     expect(screen.getAllByText('—').length).toBeGreaterThan(0);
     expect(getWeatherForecast).toHaveBeenCalledWith(
       { latitude: szeged.latitude, longitude: szeged.longitude },
@@ -177,6 +223,14 @@ describe('Weather application UI', () => {
       screen.getByRole('button', { name: 'Település módosítása: Szeged' }),
     );
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+    const reopenedSearchInput = screen.getByRole('combobox', {
+      name: 'Település neve',
+    });
+    await user.type(reopenedSearchInput, 'Szeged');
+    await waitForSearchDebounce();
+    expect(
+      await screen.findAllByRole('option', { name: /Szeged/ }),
+    ).toHaveLength(2);
     await user.keyboard('{Escape}');
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
@@ -184,6 +238,60 @@ describe('Weather application UI', () => {
     expect(
       screen.getByRole('button', { name: 'Település módosítása: Szeged' }),
     ).toHaveFocus();
+  });
+
+  it('selects a search result with the mouse', async () => {
+    const user = userEvent.setup();
+
+    render(<App ports={createPorts(budapest)} />);
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Település módosítása: Budapest',
+      }),
+    );
+    const searchInput = screen.getByRole('combobox', {
+      name: 'Település neve',
+    });
+    expect(searchInput).toHaveFocus();
+    await user.type(searchInput, 'Szeged');
+    await waitForSearchDebounce();
+    await user.click(
+      await screen.findByRole('option', {
+        name: /Szeged.*Csongrád-Csanád/,
+      }),
+    );
+
+    expect(
+      await screen.findByRole('button', {
+        name: 'Település módosítása: Szeged',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('does not allow selecting results from an outdated search term', async () => {
+    const user = userEvent.setup();
+    const getWeatherForecast = vi.fn(() => Promise.resolve(forecast));
+    const ports = createPorts();
+    ports.forecast.getWeatherForecast = getWeatherForecast;
+
+    render(<App ports={ports} />);
+
+    const searchInput = screen.getByRole('combobox', {
+      name: 'Település neve',
+    });
+    await user.type(searchInput, 'Szeged');
+    await waitForSearchDebounce();
+    expect(
+      await screen.findByRole('option', { name: /Szeged.*Csongrád-Csanád/ }),
+    ).toBeInTheDocument();
+
+    await user.type(searchInput, 'x');
+    await waitFor(() => expect(screen.queryByRole('option')).toBeNull());
+    await user.keyboard('{Enter}');
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(getWeatherForecast).not.toHaveBeenCalled();
   });
 
   it('restores a saved city and provides empty, error, and retry search states', async () => {
@@ -215,7 +323,7 @@ describe('Weather application UI', () => {
       screen.getByRole('button', { name: 'Település módosítása: Budapest' }),
     );
     await user.type(
-      screen.getByRole('textbox', { name: 'Település neve' }),
+      screen.getByRole('combobox', { name: 'Település neve' }),
       'Nope',
     );
     await waitForSearchDebounce();
@@ -223,9 +331,9 @@ describe('Weather application UI', () => {
       await screen.findByText('Nem találtunk ilyen települést.'),
     ).toBeInTheDocument();
 
-    await user.clear(screen.getByRole('textbox', { name: 'Település neve' }));
+    await user.clear(screen.getByRole('combobox', { name: 'Település neve' }));
     await user.type(
-      screen.getByRole('textbox', { name: 'Település neve' }),
+      screen.getByRole('combobox', { name: 'Település neve' }),
       'Error',
     );
     await waitForSearchDebounce();
@@ -234,7 +342,7 @@ describe('Weather application UI', () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Újra' }));
     expect(
-      await screen.findByRole('button', { name: /Szeged.*Csongrád-Csanád/ }),
+      await screen.findByRole('option', { name: /Szeged.*Csongrád-Csanád/ }),
     ).toBeInTheDocument();
   });
 
