@@ -313,6 +313,28 @@ export function WeatherDashboard({ application }: WeatherDashboardProps) {
           <Typography component="p" variant="caption">
             Pfeiffer Csaba
           </Typography>
+          <Typography component="p" variant="caption">
+            Időjárási adatok:{' '}
+            <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
+              Open-Meteo.com
+            </a>
+            {' · '}
+            <a
+              href="https://creativecommons.org/licenses/by/4.0/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              CC BY 4.0 (adatok átalakítva)
+            </a>
+            {' · '}Helyadatok:{' '}
+            <a
+              href="https://www.geonames.org/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              GeoNames
+            </a>
+          </Typography>
         </footer>
       </Container>
       <CitySearchDialog
