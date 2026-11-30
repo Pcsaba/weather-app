@@ -119,6 +119,29 @@ export default defineConfig(
     },
   },
   {
+    files: ['src/features/weather/orchestration/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '**/infrastructure/**',
+                '**/app/**',
+                'axios',
+                'zod',
+                '@mui/**',
+              ],
+              message:
+                'Weather orchestration may use domain models, provider ports, and query tools, but must not depend on concrete adapters or UI components.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['src/app/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
