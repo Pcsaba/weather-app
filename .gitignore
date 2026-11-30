@@ -1,0 +1,21 @@
+# Dependencies and build output
+node_modules/
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# Test output
+coverage/
+playwright-report/
+test-results/
+
+# Local environment and logs
+.env
+.env.*
+!.env.example
+*.local
+*.log
+
+# OS metadata
+.DS_Store
+Thumbs.db
